@@ -1,3 +1,6 @@
+using SkyCD.Plugin.Metadata.AnimeNewsNetwork.Exceptions;
+using SkyCD.SDK.Localization;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.Net.Http.Headers;
@@ -20,8 +23,13 @@ public sealed class AnimeNewsNetworkMetadataPlugin : IProvidesMetadataSuggestion
 
     private readonly IHttpClient http;
 
-    public AnimeNewsNetworkMetadataPlugin(IHttpClient http) =>
+    public AnimeNewsNetworkMetadataPlugin(IHttpClient http, ITranslationRegistry registry)
+    {
         this.http = http ?? throw new ArgumentNullException(nameof(http));
+        ArgumentNullException.ThrowIfNull(registry);
+        registry.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(AnimeNewsNetworkMetadataPlugin).Assembly,
+            "SkyCD.Plugin.Metadata.AnimeNewsNetwork.Translations."));
+    }
 
     public string SourceId => SourceIdValue;
 
@@ -58,17 +66,23 @@ public sealed class AnimeNewsNetworkMetadataPlugin : IProvidesMetadataSuggestion
     internal void Parse(string body, Dictionary<string, string> facts) => AnimeNewsNetworkPageParser.Parse(body, facts);
 
     public Task<MetadataGatheringResult> GatherAsync(MetadataTarget target, IDictionary<string, object> properties,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) =>
+        GatherAsync(target, properties, null, cancellationToken);
+
+    public Task<MetadataGatheringResult> GatherAsync(MetadataTarget target, IDictionary<string, object> properties,
+        MetadataGatheringInput? input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(target);
-        if (!properties.TryGetValue("ContentType", out var value) ||
-            !MediaTypeHeaderValue.TryParse(value as string, out var contentType) ||
+        cancellationToken.ThrowIfCancellationRequested();
+        var mimeType = input?.MimeType
+                       ?? (properties.TryGetValue(KnownPropertyKeys.MimeType, out var publishedMime) ? publishedMime as string : null)
+                       ?? (properties.TryGetValue("ContentType", out var legacyMime) ? legacyMime as string : null);
+        if (!MediaTypeHeaderValue.TryParse(mimeType, out var contentType) ||
             contentType.MediaType is not { } mediaType ||
             !mediaType.StartsWith("video/", StringComparison.OrdinalIgnoreCase) ||
             mediaType.AsSpan("video/".Length).Contains('*'))
         {
-            return Task.FromResult(MetadataGatheringResult.Failure(SourceId, null,
-                "the source requires a video file with a resolved MIME type"));
+            return Task.FromException<MetadataGatheringResult>(new VideoMimeTypeRequiredException());
         }
 
         var textProperties = TitleLookup.ReadTextProperties(properties);
