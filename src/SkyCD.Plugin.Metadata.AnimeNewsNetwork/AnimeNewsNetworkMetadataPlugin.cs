@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SkyCD.Plugin.Metadata.AnimeNewsNetwork.Exceptions;
 using SkyCD.SDK.Localization;
 using SkyCD.SDK.Properties;
@@ -23,7 +24,7 @@ public sealed class AnimeNewsNetworkMetadataPlugin : IProvidesMetadataSuggestion
 
     private readonly IHttpClient http;
 
-    public AnimeNewsNetworkMetadataPlugin(IHttpClient http, ITranslationRegistry registry)
+    public AnimeNewsNetworkMetadataPlugin(IHttpClient http, ITranslationService registry)
     {
         this.http = http ?? throw new ArgumentNullException(nameof(http));
         ArgumentNullException.ThrowIfNull(registry);

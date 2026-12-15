@@ -27,7 +27,7 @@ public sealed class SharedHttpClientTests
         using var client = new HttpClient(handler);
         var network = new TestNetworkAvailability(false);
         var http = new SharedHttpClient(client, TimeProvider.System, HostVersion, network);
-        var plugin = new AnimeNewsNetworkMetadataPlugin(http, new RecordingTranslationRegistry());
+        var plugin = new AnimeNewsNetworkMetadataPlugin(http, new RecordingTranslationService());
         var request = MetadataTarget.Url("https://www.animenewsnetwork.com/encyclopedia/anime.php?id=1");
         using var cancellation = new CancellationTokenSource();
 
