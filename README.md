@@ -62,7 +62,3 @@ even when OpenSubtitles is disabled.
   `dotnet build src/SkyCD.Plugin.Metadata.AnimeNewsNetwork/SkyCD.Plugin.Metadata.AnimeNewsNetwork.csproj -c Release`
   and
   `dotnet test tests/SkyCD.Plugin.Metadata.AnimeNewsNetwork.Tests/SkyCD.Plugin.Metadata.AnimeNewsNetwork.Tests.csproj -c Release`.
-
-## License
-
-[MIT](LICENSE)
