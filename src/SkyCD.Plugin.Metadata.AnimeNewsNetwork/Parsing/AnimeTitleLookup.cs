@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Capabilities.Networking;
 
-namespace SkyCD.Plugin.OnlineMetadata.Parsing;
+namespace SkyCD.Plugin.Metadata.AnimeNewsNetwork.Parsing;
 
 internal static class AnimeTitleLookup
 {

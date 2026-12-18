@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AngleSharp.Dom;
 
-namespace SkyCD.Plugin.OnlineMetadata.Parsing;
+namespace SkyCD.Plugin.Metadata.AnimeNewsNetwork.Parsing;
 
 /// <summary>
 /// Reads label/value pairs from the definition lists and tables that anime and TV encyclopedia infoboxes are
