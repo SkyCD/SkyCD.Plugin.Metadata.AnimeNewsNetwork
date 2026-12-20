@@ -21,15 +21,15 @@ public class AnimeNewsNetworkMetadataPluginTests
     public async Task CatalogLookupFetchesStoredRecordDirectly(string key, string id)
     {
         var http = new StubMetadataHttpClient("""<html><head><meta property="og:title" content="Example"></head></html>""");
-        var target = MetadataTarget.Text("Example");
+
         var properties = OnlineMetadataTestRequest.VideoProperties();
         properties["FileName"] = "Example.mkv";
         properties[key] = id;
 
         properties.Remove("ContentType");
-        using var input = new MetadataGatheringInput { MimeType = "video/mp4" };
+        using var input = new MetadataGatheringInput { Query = "Example", MimeType = "video/mp4" };
         var result = await new AnimeNewsNetworkMetadataPlugin(http, new RecordingTranslationService())
-            .GatherAsync(target, properties, input, CancellationToken.None);
+            .GatherAsync(input, properties, CancellationToken.None);
 
         Assert.False(result.Skipped);
         Assert.Equal("https://www.animenewsnetwork.com/encyclopedia/anime.php?id=123", Assert.Single(http.Requested));
@@ -87,7 +87,7 @@ public class AnimeNewsNetworkMetadataPluginTests
     public async Task CatalogLookupSkipsTitleSearchWithoutConfirmedId()
     {
         var http = new StubMetadataHttpClient("");
-        var target = MetadataTarget.Text("Cowboy Bebop");
+        var target = new MetadataGatheringInput { Query = "Cowboy Bebop" };
         var properties = OnlineMetadataTestRequest.VideoProperties();
         properties["FileName"] = "Cowboy Bebop.mkv";
 
@@ -105,7 +105,7 @@ public class AnimeNewsNetworkMetadataPluginTests
     public async Task GatherSkipsIneligibleFilesBeforeMakingRequests(string? contentType, bool direct)
     {
         var http = new StubMetadataHttpClient("");
-        var target = direct ? MetadataTarget.Url("https://www.animenewsnetwork.com/encyclopedia/anime.php?id=1") : MetadataTarget.Text("Example Film");
+        var target = direct ? new MetadataGatheringInput { Path = "https://www.animenewsnetwork.com/encyclopedia/anime.php?id=1" } : new MetadataGatheringInput { Query = "Example Film" };
         var properties = new Dictionary<string, object>();
         if (contentType is not null) properties["ContentType"] = contentType;
 
@@ -118,7 +118,7 @@ public class AnimeNewsNetworkMetadataPluginTests
     [Fact]
     public void StoredIdResolvesWithATitleTarget()
     {
-        var request = MetadataTarget.Text("An ambiguous title");
+        var request = new MetadataGatheringInput { Query = "An ambiguous title" };
         var properties = new Dictionary<string, string> { ["AnimeNewsNetworkId"] = "1" };
 
         Assert.Equal("https://www.animenewsnetwork.com/encyclopedia/anime.php?id=1", Plugin().ResolveUrl(request, properties));
@@ -145,13 +145,13 @@ public class AnimeNewsNetworkMetadataPluginTests
     public void UsesAnExplicitEncyclopediaUrl()
     {
         Assert.Equal("https://www.animenewsnetwork.com/encyclopedia/anime.php?id=1",
-            Plugin().ResolveUrl(MetadataTarget.Url("https://www.animenewsnetwork.com/encyclopedia/anime.php?id=1")));
+            Plugin().ResolveUrl(new MetadataGatheringInput { Path = "https://www.animenewsnetwork.com/encyclopedia/anime.php?id=1" }));
     }
 
     [Fact]
     public void EmptyRequestResolvesNothing()
     {
-        Assert.Null(Plugin().ResolveUrl(MetadataTarget.Text("")));
+        Assert.Null(Plugin().ResolveUrl(new MetadataGatheringInput { Query = "" }));
     }
 
     [Fact]
@@ -159,15 +159,15 @@ public class AnimeNewsNetworkMetadataPluginTests
     {
         var http = new StubMetadataHttpClient(OnlineMetadataFixtures.Read("ann-encyclopedia.html"));
         var plugin = new AnimeNewsNetworkMetadataPlugin(http, new RecordingTranslationService());
-        var request = MetadataTarget.Url("https://www.animenewsnetwork.com/encyclopedia/anime.php?id=1");
+        var request = new MetadataGatheringInput { Path = "https://www.animenewsnetwork.com/encyclopedia/anime.php?id=1" };
 
         var properties = OnlineMetadataTestRequest.VideoProperties();
         var result = await plugin.GatherAsync(request, properties, CancellationToken.None);
 
         Assert.False(result.Skipped);
         Assert.Equal("ann", result.SourceId);
-        Assert.Equal(request.Value, result.SourceUrl);
-        Assert.Equal(request.Value, http.Requested.Single());
+        Assert.Equal(request.Path, result.SourceUrl);
+        Assert.Equal(request.Path, http.Requested.Single());
         Assert.Equal("Cowboy Bebop", Assert.IsType<string>(properties["Title"]));
     }
 
@@ -178,7 +178,7 @@ public class AnimeNewsNetworkMetadataPluginTests
     {
         var http = new StubMetadataHttpClient(OnlineMetadataFixtures.Read("ann-search.html"));
         var plugin = new AnimeNewsNetworkMetadataPlugin(http, new RecordingTranslationService());
-        var target = url is null ? MetadataTarget.Text("Cowboy Bebop") : MetadataTarget.Url(url);
+        var target = url is null ? new MetadataGatheringInput { Query = "Cowboy Bebop" } : new MetadataGatheringInput { Path = url };
         var properties = OnlineMetadataTestRequest.VideoProperties();
         properties["Query"] = "Cowboy Bebop";
 
@@ -193,7 +193,7 @@ public class AnimeNewsNetworkMetadataPluginTests
     {
         var result = await Assert.ThrowsAsync<LookupRequestFailedException>(() =>
             new AnimeNewsNetworkMetadataPlugin(new StubMetadataHttpClient(_ => null!), new RecordingTranslationService())
-                .GatherAsync(MetadataTarget.Url("https://www.animenewsnetwork.com/encyclopedia/anime.php?id=1"), OnlineMetadataTestRequest.VideoProperties(), CancellationToken.None));
+                .GatherAsync(new MetadataGatheringInput { Path = "https://www.animenewsnetwork.com/encyclopedia/anime.php?id=1" }, OnlineMetadataTestRequest.VideoProperties(), CancellationToken.None));
         Assert.Contains("HttpRequestException", result.Message);
     }
 
@@ -203,7 +203,7 @@ public class AnimeNewsNetworkMetadataPluginTests
         var http = new StubMetadataHttpClient(OnlineMetadataFixtures.Read("ann-encyclopedia.html"));
         var plugin = OnlineMetadataDiscovery.Discover<AnimeNewsNetworkMetadataPlugin>(http);
         using var cancellation = new CancellationTokenSource();
-        var request = MetadataTarget.Url("https://www.animenewsnetwork.com/encyclopedia/anime.php?id=1");
+        var request = new MetadataGatheringInput { Path = "https://www.animenewsnetwork.com/encyclopedia/anime.php?id=1" };
 
         var properties = OnlineMetadataTestRequest.VideoProperties();
         var result = await plugin.GatherAsync(request, properties, cancellation.Token);
