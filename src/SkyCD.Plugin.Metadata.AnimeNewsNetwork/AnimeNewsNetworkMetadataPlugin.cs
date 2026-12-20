@@ -8,7 +8,6 @@ using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
-using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.Plugin.Metadata.AnimeNewsNetwork.Parsing;
 
 namespace SkyCD.Plugin.Metadata.AnimeNewsNetwork;
@@ -21,9 +20,9 @@ public sealed class AnimeNewsNetworkMetadataPlugin : IProvidesMetadataSuggestion
 
     private static readonly string[] Hosts = ["animenewsnetwork.com"];
 
-    private readonly IHttpClient http;
+    private readonly IHttpClientService http;
 
-    public AnimeNewsNetworkMetadataPlugin(IHttpClient http, ITranslationService registry)
+    public AnimeNewsNetworkMetadataPlugin(IHttpClientService http, ITranslationService registry)
     {
         this.http = http ?? throw new ArgumentNullException(nameof(http));
         ArgumentNullException.ThrowIfNull(registry);
