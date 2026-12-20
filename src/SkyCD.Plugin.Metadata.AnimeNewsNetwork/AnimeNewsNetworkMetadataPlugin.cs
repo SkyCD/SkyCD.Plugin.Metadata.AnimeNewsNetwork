@@ -53,10 +53,10 @@ public sealed class AnimeNewsNetworkMetadataPlugin : IProvidesMetadataSuggestion
             Hosts, static uri => uri.AbsolutePath == "/encyclopedia/anime.php" ? System.Web.HttpUtility.ParseQueryString(uri.Query)["id"] : null, cancellationToken);
     }
 
-    internal string? ResolveUrl(MetadataTarget target, IDictionary<string, string>? properties = null)
+    internal string? ResolveUrl(MetadataGatheringInput input, IDictionary<string, string>? properties = null)
     {
-        if (target.Kind == MetadataTargetKind.Url && TitleLookup.IsDetailUrl(target.Value, Hosts, GetDetailUrl))
-            return target.Value;
+        if (TitleLookup.IsDetailUrl(input.Path, Hosts, GetDetailUrl))
+            return input.Path;
         if ((ReadStoredId(properties, "AnimeNewsNetworkId") ?? ReadStoredId(properties, "ScannedAnimeNewsNetworkId")) is { } id)
             return $"https://www.animenewsnetwork.com/encyclopedia/anime.php?id={id}";
         return null;
@@ -64,16 +64,12 @@ public sealed class AnimeNewsNetworkMetadataPlugin : IProvidesMetadataSuggestion
 
     internal void Parse(string body, Dictionary<string, string> facts) => AnimeNewsNetworkPageParser.Parse(body, facts);
 
-    public Task<MetadataGatheringResult> GatherAsync(MetadataTarget target, IDictionary<string, object> properties,
-        CancellationToken cancellationToken) =>
-        GatherAsync(target, properties, null, cancellationToken);
-
-    public Task<MetadataGatheringResult> GatherAsync(MetadataTarget target, IDictionary<string, object> properties,
-        MetadataGatheringInput? input, CancellationToken cancellationToken)
+    public Task<MetadataGatheringResult> GatherAsync(MetadataGatheringInput input, IDictionary<string, object> properties,
+        CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(input);
         cancellationToken.ThrowIfCancellationRequested();
-        var mimeType = input?.MimeType
+        var mimeType = input.MimeType
                        ?? (properties.TryGetValue(KnownPropertyKeys.MimeType, out var publishedMime) ? publishedMime as string : null)
                        ?? (properties.TryGetValue("ContentType", out var legacyMime) ? legacyMime as string : null);
         if (!MediaTypeHeaderValue.TryParse(mimeType, out var contentType) ||
@@ -85,7 +81,7 @@ public sealed class AnimeNewsNetworkMetadataPlugin : IProvidesMetadataSuggestion
         }
 
         var textProperties = TitleLookup.ReadTextProperties(properties);
-        return TitleLookup.GatherAsync(http, SourceId, ResolveUrl(target, textProperties),
+        return TitleLookup.GatherAsync(http, SourceId, ResolveUrl(input, textProperties),
             null, Hosts, GetDetailUrl,
             Parse, properties, cancellationToken);
     }
