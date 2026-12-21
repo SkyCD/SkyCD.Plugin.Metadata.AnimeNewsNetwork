@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Scanning.Metadata.Suggestions;
+using SkyCD.SDK.Networking;
 
 namespace SkyCD.Plugin.Metadata.AnimeNewsNetwork.Parsing;
 
@@ -18,7 +18,7 @@ internal static class AnimeTitleLookup
         value?.Split([',', ';', '|'], StringSplitOptions.TrimEntries)
             .Contains("Anime", StringComparer.OrdinalIgnoreCase) == true;
 
-    public static async Task<IReadOnlyList<OnlineMetadataCandidate>> SearchAsync(IHttpClientService http,
+    public static async Task<IReadOnlyList<MetadataSuggestion>> SearchAsync(IHttpClientService http,
         Uri searchUrl, string title, string[] hosts, Func<Uri, string?> readId, CancellationToken cancellationToken)
     {
         var candidates = await TitleLookup.SearchAsync(http, searchUrl, title, hosts, readId, cancellationToken)

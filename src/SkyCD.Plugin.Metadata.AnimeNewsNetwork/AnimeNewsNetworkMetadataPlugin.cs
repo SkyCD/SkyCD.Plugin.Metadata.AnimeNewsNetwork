@@ -1,19 +1,20 @@
-using SkyCD.SDK.Services;
-using SkyCD.Plugin.Metadata.AnimeNewsNetwork.Exceptions;
 using SkyCD.SDK.Localization;
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Networking;
+using SkyCD.Plugin.Metadata.AnimeNewsNetwork.Exceptions;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
+using SkyCD.SDK.Scanning.Metadata.Suggestions;
 using SkyCD.Plugin.Metadata.AnimeNewsNetwork.Parsing;
 
 namespace SkyCD.Plugin.Metadata.AnimeNewsNetwork;
 
 /// <summary>Fetches an explicitly identified Anime News Network encyclopedia record and reads its structured data and profile table.</summary>
-public sealed class AnimeNewsNetworkMetadataPlugin : IProvidesMetadataSuggestions
+public sealed class AnimeNewsNetworkMetadataPlugin : IMetadataSuggestionsCapability
 {
     /// <summary>Stable source id shared with saved GenDesc settings and template variables.</summary>
     public const string SourceIdValue = "ann";
@@ -38,15 +39,15 @@ public sealed class AnimeNewsNetworkMetadataPlugin : IProvidesMetadataSuggestion
 
     public string ProviderIdProperty => "AnimeNewsNetworkId";
 
-    public Task<IReadOnlyList<OnlineMetadataCandidate>> SuggestAsync(string fileName,
+    public Task<IReadOnlyList<MetadataSuggestion>> SuggestAsync(string fileName,
         IReadOnlyDictionary<string, string> properties, CancellationToken cancellationToken)
     {
         var title = TitleLookup.ReadSuggestionTitle(fileName, properties);
         if (ReadStoredId(properties.GetValueOrDefault("ScannedAnimeNewsNetworkId")) is { } scannedId)
-            return Task.FromResult<IReadOnlyList<OnlineMetadataCandidate>>([new(scannedId, title, null, false)]);
+            return Task.FromResult<IReadOnlyList<MetadataSuggestion>>([new(scannedId, title, null, false)]);
 
         if (string.IsNullOrWhiteSpace(title) || !AnimeTitleLookup.HasAnimeClassification(properties))
-            return Task.FromResult<IReadOnlyList<OnlineMetadataCandidate>>([]);
+            return Task.FromResult<IReadOnlyList<MetadataSuggestion>>([]);
 
         var query = Uri.EscapeDataString(title);
         return AnimeTitleLookup.SearchAsync(http, new Uri($"https://www.animenewsnetwork.com/encyclopedia/search/name?q={query}"), title,
