@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Runtime.Factories;
 using Xunit;
 using SkyCD.TestSupport;
@@ -223,7 +223,7 @@ public class AnimeNewsNetworkMetadataPluginTests
 
         Assert.Equal("skycd.metadata-ann", plugin.Id);
         var capability = Assert.IsType<AnimeNewsNetworkMetadataPlugin>(
-            Assert.Single(plugin.Capabilities.OfType<IMetadataGatherer>()));
+            Assert.Single(plugin.Capabilities.OfType<IMetadataGathererCapability>()));
         Assert.Equal("ann", capability.SourceId);
         Assert.Equal("Anime News Network", capability.DisplayName);
     }
